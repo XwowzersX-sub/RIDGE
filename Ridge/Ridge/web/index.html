@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ridge • Ski log</title>
+<link rel="stylesheet" href="leaflet/leaflet.css"><link rel="stylesheet" href="style.css">
+<script defer src="leaflet/leaflet.js"></script><script defer src="app.js"></script></head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 54 38" width="48" aria-hidden="true"><path fill="#75efcf" d="M0 34 21 1l9 15 6-9 18 27H43L36 22l-6 10-9-15-10 17Z"/></svg>RIDGE</div><span class="tag">SKI LOG</span><div class="spacer"></div>
+<button id="open">Open JSON</button><input id="file" type="file" accept=".json,.jsonl,.ndjson" hidden>
+<button id="connect">↓ &nbsp; Import via USB</button></header>
+<main>
+<aside>
+<div class="summary">
+<div class="eyebrow" id="source">DEMO • SIMULATED ROUTES</div>
+<h1 id="title">Run log</h1>
+<div class="stats"><div><strong id="max">—</strong> mph<small>Top speed</small></div><div><strong id="dist">—</strong> mi<small>Distance</small></div><div><strong id="drop">—</strong> ft<small>Vertical drop</small></div></div>
+</div>
+<div class="toolbar"><b id="count"></b><button id="all">Fit all runs</button></div>
+<div id="list"></div>
+<div class="controls">
+<div id="status" role="status">Plug in your Nano and close Serial Monitor before importing.</div>
+<div class="row"><button id="save">Save JSON</button><button id="clear" disabled>Erase tracker</button><button id="forget" hidden>Forget</button></div>
+</div></aside>
+<section>
+<div id="map" aria-label="Interactive ski routes"></div>
+<div id="switch"><button id="winter" class="on">Winter</button><button id="standard">Standard</button></div>
+<div id="legend"><i></i> Possible impact ≥ 3.5 g</div>
+<div id="offline" hidden>Map tiles unavailable · GPS tracks only</div>
+<div class="detail">
+<div class="row"><b id="selected"></b><span class="spacer"></span><span id="details"></span></div>
+<div id="plot"></div><div class="row axis"><span>0:00</span><span id="reading">Speed · mph</span><span id="elapsed"></span></div>
+</div>
+</section>
+</main>
+<dialog id="confirm"><h2>Erase all runs on the Nano?</h2><p>This permanently deletes the tracker’s routes and speed records. Your browser copy stays. Save a JSON backup first.</p><form method="dialog" class="row"><button value="cancel">Cancel</button><button id="destroy" value="erase">Erase all runs</button></form></dialog>
+</body></html>
