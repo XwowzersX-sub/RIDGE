@@ -22,10 +22,10 @@ On first use an entirely blank FAT partition is initialized automatically. CHECK
 
 ## Render hosting
 
-1. Put the contents of Ridge/ in the root of a GitHub repository so render.yaml and web/ are side by side. Keep personal JSON logs out of the repository.
+1. The repository root contains render.yaml and web/ side by side. Remove any old Ridge/Ridge prefix from your Render settings. Keep personal JSON logs out of the repository.
 2. In Render create a Static Site and connect that repo. Leave the root directory blank. Set Build Command to `echo ready` and Publish Directory to `web`. Alternatively create a Blueprint from render.yaml. There are no environment variables, API keys or server processes.
 3. Open the direct HTTPS address in desktop Chrome or Edge. For local testing, run `python -m http.server 8000 --directory web` from Ridge/ and visit http://localhost:8000. Avoid embedded previews for USB access.
-4. With no saved USB import, simulated runs near Pomerelle, Idaho appear. Winter applies a cool tint to OpenStreetMap. It does not show real snow conditions. Standard shows the original tiles. Internet access is required for map tiles. Leaflet is bundled under its included license. Respect OpenStreetMap's tile usage policy for personal interactive use. Choose a dedicated tile provider before scaling.
+4. With no saved USB import, demo runs follow mapped Pomerelle trails. Winter 3D shows simulated snow over real satellite imagery. Right-drag to rotate and tilt, scroll to zoom, or use Orbit and the tilt slider. Satellite restores the original imagery. Choose 2D for OpenStreetMap or if the 3D tiles fail. WebGL 2 is required for 3D. Internet access is required for map tiles. See [trail data and credits](TRAILS.md). MapLibre GL JS and Leaflet are bundled with their licenses. Respect OpenStreetMap's tile usage policy for personal interactive use. Choose a dedicated tile provider before scaling.
 
 ## Import after skiing
 

@@ -37,3 +37,20 @@ dialog{border:none;border-radius:16px;color:var(--navy);max-width:min(420px,94vw
 header{padding:0 10px;gap:6px;height:64px}.tag{display:none}.brand{font-size:17px;gap:3px}.brand svg{width:32px}header button{font-size:11px;padding:10px 8px}
 main{display:flex;flex-direction:column;height:auto}aside{display:contents}.summary{order:1;padding:14px 18px}section{order:2;height:66vh;min-height:490px}.toolbar{order:3}#list{order:4;flex:auto}.controls{order:5}h1{margin-bottom:8px}.detail{padding:14px}#details{font-size:11px}#legend{bottom:203px}
 }
+#earth{position:absolute;inset:0 0 176px;background:#cae0ee;z-index:410}
+#earth.off{visibility:hidden;pointer-events:none}
+#mountain,#tilt,#snowlabel{position:absolute;z-index:490;display:flex;align-items:center;background:#fffffff5;gap:8px;border-radius:10px;box-shadow:0 2px 12px #0b2a4230;padding:5px}
+#mountain{top:67px;right:18px}#trail{max-width:150px;font:600 12px system-ui;color:#14374a;background:#e8f1f9;border:0;padding:7px;border-radius:6px}
+#mountain a{font-size:11px;color:#164066;padding:0 4px}
+#tilt{right:18px;bottom:218px}#angle{width:100px;accent-color:#0c405b}#turn{padding:6px}
+#legend{bottom:218px}#snowlabel{bottom:262px;left:18px;font-size:11px;padding:5px 9px}
+#offline{top:120px}#mountain[hidden],#snowlabel[hidden],#tilt[hidden]{display:none}
+#earth .maplibregl-popup-content{border-radius:10px;padding:11px 15px;font-weight:600;color:#102b42}#earth .maplibregl-popup-close-button{padding:2px}
+#earth .maplibregl-ctrl-attrib{font-size:10px}
+.trackDot{width:15px;height:15px;background:white;border:3px solid #163954;border-radius:100%}
+@media(max-width:800px){#switch,#mountain{right:8px}#mountain{top:58px}#switch{top:9px}#legend{font-size:10px;left:6px;padding:6px 5px;bottom:214px}#tilt{right:6px;bottom:212px;gap:2px}#angle{width:62px}#turn{font-size:11px;padding:4px}#snowlabel{bottom:250px;left:6px}#details{max-width:62%}}
+.detail{flex:0 0 176px}
+#map{overflow:hidden}
+#earth:not(.off){bottom:176px}
+section:has(#earth:not(.off)) #map{visibility:hidden}
+#earth .maplibregl-ctrl-attrib{max-width:100%;line-height:14px}

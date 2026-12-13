@@ -10,25 +10,22 @@ tiles.on('tileload',()=>$('offline').hidden=true);
 const layers=L.layerGroup().addTo(map);
 const note=text=>$('status').textContent=text;
 let runs=[],points=[],focus=null,marker=null,port=null,busy=false,deviceCount=0,source='';
-function mode(cold){
-  $('map').classList.toggle('cold',cold);
-  $('winter').classList.toggle('on',cold);
-  $('standard').classList.toggle('on',!cold);
-}
-$('winter').onclick=()=>mode(true);
-$('standard').onclick=()=>mode(false);
-mode(true);
 const duration=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
 const pos=p=>[p.lat,p.lon];
 function sample(){
   const data=[];
-  for(let r=1;r<=4;r++) for(let i=0;i<=300;i++){
-    const t=i/300, x=(r-2.5)*.0036*Math.sin(t*Math.PI)+.00072*Math.sin(t*18+r)*Math.sin(t*Math.PI);
-    const hit=+(r===3 && i===178 || r===1 && i===90);
-    data.push({run:r,t:Date.UTC(2026,0,17,17,r*13)+500*i,lat:42.306+.012*t,lon:-113.612+x+.002*t,
-      mph:+((18+3*r+6*Math.sin(t*17+r)+3*Math.cos(t*39))*Math.min(1,t*12,12*(1-t))).toFixed(1),
-      m:2675-269*t,g:hit?4.2:1.1,hit});
-  }
+  ['Spud','Instructor','Fence Line','Meadow'].forEach((name,index)=>{
+    const path=pistes.find(p=>p.name===name).path;
+    const r=index+1;
+    for(let i=0;i<=300;i++){
+      const t=i/300, v=t*(path.length-1), j=Math.min(Math.floor(v),path.length-2);
+      const [lon,lat]=path[j].map((n,k)=>n+(path[j+1][k]-n)*(v-j));
+      const hit=+(r===3 && i===178 || r===1 && i===90);
+      data.push({run:r,t:Date.UTC(2026,0,17,17,r*13)+500*i,lat,lon,
+        mph:+((18+3*r+6*Math.sin(t*17+r)+3*Math.cos(t*39))*Math.min(1,t*12,12*(1-t))).toFixed(1),
+        m:2675-269*t,g:hit?4.2:1.1,hit});
+    }
+  });
   return data;
 }
 function validate(p){
@@ -65,21 +62,21 @@ function render(data,label){
     });
     top=Math.max(top,high); distance+=miles;
     const descent=Math.max(0,Math.round((first.m-last.m)*3.28084)); drop+=descent;
-    const name='Run '+String(id).padStart(2,'0');
+    const name=label.startsWith('DEMO') ? ['Spud','Instructor','Fence Line','Meadow'][i] || 'Run '+id : 'Run '+String(id).padStart(2,'0');
     const line=L.polyline(segments,{color,weight:5,opacity:.9,smoothFactor:.4}).addTo(layers);
     const button=document.createElement('button');
     button.className='run';
     const clock=new Date(first.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
     button.innerHTML='<i style="background:'+color+'"></i><span>'+name+'<small>'+clock+' · '+duration(last.t-first.t)+'</small></span><span class="spacer"></span><span>'+high.toFixed(1)+' mph<small>'+miles.toFixed(2)+' mi</small></span>';
     $('list').append(button);
-    const run={id,name,a,line,button,color,high,hits,descent};
+    const run={id,name,a,line,segments,button,color,high,hits,descent};
     line.bindTooltip(name+' · Max '+high.toFixed(1)+' mph',{sticky:true});
     line.on('mouseover',()=>line.setStyle({weight:9,opacity:1}));
     line.on('mouseout',()=>styleRun(run));
     line.on('click',()=>select(run,true));
     button.onclick=()=>select(run,true);
-    button.onmouseenter=()=>line.setStyle({weight:9,opacity:1});
-    button.onmouseleave=()=>styleRun(run);
+    button.onmouseenter=()=>{line.setStyle({weight:9,opacity:1});highlight(id);};
+    button.onmouseleave=()=>{styleRun(run);highlight(0);};
     return run;
   });
   for(const r of runs) for(const p of r.a) if(p.hit){
@@ -92,15 +89,17 @@ function render(data,label){
   const d=date(data[0].t),e=date(data[data.length-1].t);
   $('title').textContent=d===e?d:d+' – '+e;
   $('count').textContent=runs.length+(runs.length===1?' run':' runs');
+  setupEarth();
   $('all').onclick=()=>{select(runs[0],false); map.fitBounds(runs.map(r=>r.line.getBounds()),{padding:[42,50],maxZoom:17,animate:false});};
   $('all').onclick();
-  if(!map.hasLayer(tiles)) tiles.addTo(map);
+
 }
 function styleRun(r){
   r.line.setStyle({weight:focus===r?7:5,opacity:(focus && focus!==r) ? .43 : .95});
 }
 function select(r,zoom){
   focus=zoom?r:null;
+  viewRuns(focus);
   for(const item of runs){styleRun(item); item.button.classList.toggle('active',item===r);}
   if(zoom) map.fitBounds(r.line.getBounds(),{padding:[40,50],maxZoom:17});
   const a=r.a,end=a[a.length-1].t-a[0].t;
@@ -111,6 +110,7 @@ function select(r,zoom){
   const path=coords.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ');
   $('plot').innerHTML='<svg width="100%" height="100%" viewBox="0 0 1000 90" preserveAspectRatio="none"><path d="M0 30H1000M0 60H1000" stroke="#e1eaf0"/><polygon points="0,90 '+path+' 1000,90" fill="'+r.color+'" opacity=".11"/><polyline points="'+path+'" fill="none" stroke="'+r.color+'" vector-effect="non-scaling-stroke" stroke-width="2"/><path id="cursor" stroke="#17344e"/></svg>';
   $('plot').onpointerleave=()=>{
+    trackDot(null);
     if(marker)layers.removeLayer(marker);marker=null;$('reading').textContent='Speed · mph';$('cursor').removeAttribute('d');
   };
   $('plot').onpointerleave();
@@ -120,7 +120,7 @@ function select(r,zoom){
     while(i<j){const k=(i+j)>>1;if(coords[k][0]<x*1000)i=k+1;else j=k;}
     const p=a[i];
     if(!marker)marker=L.circleMarker(pos(p),{radius:6,color:'#082b42',fillColor:'white',fillOpacity:1,interactive:false}).addTo(layers);
-    marker.setLatLng(pos(p));
+    marker.setLatLng(pos(p));trackDot(p);
     $('cursor').setAttribute('d','M'+coords[i][0]+' 0v90');
     $('reading').textContent=duration(p.t-a[0].t)+' · '+p.mph.toFixed(1)+' mph · '+Math.round(p.m*3.28084)+' ft';
   };
@@ -230,7 +230,7 @@ $('file').onchange=async e=>{
     if(f.size>100000000)throw Error('File exceeds 100 MB.');
     const text=await f.text();let o;
     try{o=JSON.parse(text);}catch{o=text.trim().split(/\r?\n/).map(s=>JSON.parse(s)).filter(p=>'run' in p);}
-    render(o.points||o,o.source?.startsWith('DEMO')?'DEMO • SIMULATED ROUTES':'LOCAL JSON');
+    render(o.points||o,o.source?.startsWith('DEMO')?'DEMO • SIMULATED STATS':'LOCAL JSON');
     note('Opened '+f.name+'. Last USB import stays in browser storage.');
   }catch(err){note(err.message);}
   finally{lock(false);e.target.value='';}
@@ -238,7 +238,7 @@ $('file').onchange=async e=>{
 $('forget').onclick=async()=>{
   if(!confirm('Remove the last USB import from this browser? The tracker is unchanged.'))return;
   lock(true);
-  try{await cache('forget');await closeUSB();$('forget').hidden=true;render(sample(),'DEMO • SIMULATED ROUTES');note('Local copy removed.');}
+  try{await cache('forget');await closeUSB();$('forget').hidden=true;render(sample(),'DEMO • SIMULATED STATS');note('Local copy removed.');}
   catch(e){note(e.message);}finally{lock(false);}
 };
 (async()=>{
@@ -247,6 +247,6 @@ $('forget').onclick=async()=>{
     const saved=await cache('read');
     if(!saved)throw Error();
     render(saved,'LAST USB IMPORT • THIS BROWSER');$('forget').hidden=false;
-  }catch{render(sample(),'DEMO • SIMULATED ROUTES');}
+  }catch{render(sample(),'DEMO • SIMULATED STATS');}
   finally{lock(false);}
 })();
