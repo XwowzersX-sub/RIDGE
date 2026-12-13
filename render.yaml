@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: ridge-ski-log
+    runtime: static
+    buildCommand: echo "Static site ready"
+    staticPublishPath: ./web
+    headers:
+      - path: /*
+        name: Permissions-Policy
+        value: serial=(self)
