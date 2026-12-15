@@ -17,11 +17,12 @@ function sample(){
   ['Spud','Instructor','Fence Line','Meadow'].forEach((name,index)=>{
     const path=pistes.find(p=>p.name===name).path;
     const r=index+1;
+    const start=new Date();start.setDate(start.getDate()-[32,9,2,0][index]);start.setHours(10,r*5,0,0);
     for(let i=0;i<=300;i++){
       const t=i/300, v=t*(path.length-1), j=Math.min(Math.floor(v),path.length-2);
       const [lon,lat]=path[j].map((n,k)=>n+(path[j+1][k]-n)*(v-j));
       const hit=+(r===3 && i===178 || r===1 && i===90);
-      data.push({run:r,t:Date.UTC(2026,0,17,17,r*13)+500*i,lat,lon,
+      data.push({run:r,t:start.getTime()+500*i,lat,lon,
         mph:+((18+3*r+6*Math.sin(t*17+r)+3*Math.cos(t*39))*Math.min(1,t*12,12*(1-t))).toFixed(1),
         m:2675-269*t,g:hit?4.2:1.1,hit});
     }
@@ -35,19 +36,53 @@ function validate(p){
     throw Error('Invalid Ridge sample. Check the file or re-import.');
   return p;
 }
-function render(data,label){
+let historyPoints=[],groups=[],range='all',canPersist=true;
+const dayLabel=t=>new Date(t).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric',year:'numeric'});
+function display(data,label){
   if(!Array.isArray(data)||!data.length)throw Error('No saved runs yet.');
-  const groups=new Map();
-  for(const p of data){
-    validate(p);
-    if(!groups.has(p.run))groups.set(p.run,[]);
-    groups.get(p.run).push(p);
+  data.forEach(validate);
+  source=label;
+  points=data;
+  groups=splitRuns(points);
+  const days=new Map();
+  for(const g of groups)days.set(g.day,(days.get(g.day)||0)+1);
+  $('day').replaceChildren(new Option('Choose a ski day · '+days.size+' recorded',''));
+  for(const [key,n] of Array.from(days).reverse()){
+    $('day').append(new Option(dayLabel(key+'T12:00:00')+' · '+n+(n===1?' run':' runs'),key));
   }
-  source=label; points=data; layers.clearLayers(); $('list').replaceChildren();
+  applyRange('all');
+}
+$('day').onchange=()=>applyRange($('day').value||'all');
+for(const b of document.querySelectorAll('[data-range]'))b.onclick=()=>applyRange(b.dataset.range);
+function applyRange(value){
+  range=value;
+  const preset=['all','7','30'].includes(range);
+  $('day').value=preset?'':range;
+  for(const b of document.querySelectorAll('[data-range]'))b.setAttribute('aria-pressed',String(b.dataset.range===range));
+  const now=new Date(),visible=groups.filter(g=>inWindow(g.day,range,now)).reverse();
+  $('title').textContent=range==='all'?'All time':preset?'Past '+range+' days':dayLabel(range+'T12:00:00');
+  $('source').textContent=source;
+  trackDot(null); layers.clearLayers();map.closePopup();$('list').replaceChildren();
   focus=marker=null;
+  if(!visible.length){
+    runs=[];setupEarth();stopSpin();
+    for(const key of ['max','dist','drop'])$(key).textContent='—';
+    $('count').textContent='0 runs';$('all').disabled=true;
+    $('list').innerHTML='<div class="noRuns">No runs in this period. Choose a ski day or All time.</div>';
+    $('selected').textContent='No runs in this period';
+    for(const key of ['details','plot','elapsed','reading'])$(key).textContent='';
+    $('plot').onpointermove=$('plot').onpointerleave=null;
+    return;
+  }
+  $('all').disabled=false;
   let distance=0,drop=0,top=0;
-  runs=Array.from(groups,([id,a],i)=>{
-    const first=a[0],last=a[a.length-1],color=colors[i%colors.length];
+  runs=visible.map(({id,a,day},i)=>{
+    if(!i||visible[i-1].day!==day){
+      const heading=document.createElement('div');
+      heading.className='dayHeading';heading.textContent=dayLabel(a[0].t);
+      $('list').append(heading);
+    }
+    const first=a[0],last=a[a.length-1],color=colors[(id-1)%colors.length];
     let high=0,miles=0,hits=0;
     const segments=[[]];
     a.forEach((p,j)=>{
@@ -62,7 +97,7 @@ function render(data,label){
     });
     top=Math.max(top,high); distance+=miles;
     const descent=Math.max(0,Math.round((first.m-last.m)*3.28084)); drop+=descent;
-    const name=label.startsWith('DEMO') ? ['Spud','Instructor','Fence Line','Meadow'][i] || 'Run '+id : 'Run '+String(id).padStart(2,'0');
+    const name=source.startsWith('DEMO') ? ['Spud','Instructor','Fence Line','Meadow'][first.run-1] || 'Run '+id : 'Run '+String(first.run).padStart(2,'0');
     const line=L.polyline(segments,{color,weight:5,opacity:.9,smoothFactor:.4}).addTo(layers);
     const button=document.createElement('button');
     button.className='run';
@@ -84,10 +119,6 @@ function render(data,label){
       .bindPopup('<b>Possible impact · '+p.g.toFixed(1)+' g</b><br>'+r.name+' · '+p.mph.toFixed(1)+' mph<br>'+new Date(p.t).toLocaleString()+'<br>'+p.lat.toFixed(6)+', '+p.lon.toFixed(6)).addTo(layers);
   }
   $('max').textContent=top.toFixed(1);$('dist').textContent=distance.toFixed(2);$('drop').textContent=drop.toLocaleString();
-  $('source').textContent=label;
-  const date=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
-  const d=date(data[0].t),e=date(data[data.length-1].t);
-  $('title').textContent=d===e?d:d+' – '+e;
   $('count').textContent=runs.length+(runs.length===1?' run':' runs');
   setupEarth();
   $('all').onclick=()=>{select(runs[0],false); map.fitBounds(runs.map(r=>r.line.getBounds()),{padding:[42,50],maxZoom:17,animate:false});};
@@ -144,6 +175,19 @@ function lock(on){
   for(const id of ['open','connect','save','forget'])$(id).disabled=on;
   $('clear').disabled=on||!port||!deviceCount;
 }
+async function addHistory(data){
+  if(!Array.isArray(data)||!data.length)throw Error('No saved runs in this file.');
+  data.forEach(validate);
+  const next=combine(historyPoints,data),added=next.length-historyPoints.length;
+  historyPoints=next;
+  display(next,'SKI HISTORY • LOCAL TIME');
+  $('forget').hidden=false;
+  try{
+    if(!canPersist)throw Error();
+    await cache('save',next);
+    note(added ? added.toLocaleString()+' new samples saved in this browser.' : 'Already in your history. No duplicates added.');
+  }catch{note('Browser save failed. Use Back up all before closing.');}
+}
 async function closeUSB(){
   const p=port; port=null;deviceCount=0;
   if(p)try{await p.close();}catch{}
@@ -198,12 +242,8 @@ $('connect').onclick=async()=>{
     await new Promise(resolve=>setTimeout(resolve,1800));
     const data=await exchange('RIDGE GET');
     if(!data.length){note('Tracker is empty. Existing view unchanged.');await closeUSB();return;}
-    render(data,'USB • VERIFIED IMPORT');
+    await addHistory(data);
     deviceCount=data.length;
-    try{
-      await cache('save',data);$('forget').hidden=false;
-      note(data.length+' samples saved in this browser. Download JSON before erasing.');
-    }catch{note('Browser storage unavailable. Download JSON to keep these runs.');}
   }catch(e){await closeUSB();note(e.name==='NotFoundError'?'No device selected.':e.message);}
   finally{lock(false);}
 };
@@ -230,23 +270,25 @@ $('file').onchange=async e=>{
     if(f.size>100000000)throw Error('File exceeds 100 MB.');
     const text=await f.text();let o;
     try{o=JSON.parse(text);}catch{o=text.trim().split(/\r?\n/).map(s=>JSON.parse(s)).filter(p=>'run' in p);}
-    render(o.points||o,o.source?.startsWith('DEMO')?'DEMO • SIMULATED STATS':'LOCAL JSON');
-    note('Opened '+f.name+'. Last USB import stays in browser storage.');
+    if(o.source?.startsWith('DEMO')){
+      if(historyPoints.length)throw Error('Demo data cannot be added to your ski history.');
+      display(o.points,'DEMO • SIMULATED STATS');
+    }else await addHistory(o.points||o);
   }catch(err){note(err.message);}
   finally{lock(false);e.target.value='';}
 };
 $('forget').onclick=async()=>{
-  if(!confirm('Remove the last USB import from this browser? The tracker is unchanged.'))return;
+  if(!confirm('Remove ALL saved ski days from this browser? Back up all first. The tracker is unchanged.'))return;
   lock(true);
-  try{await cache('forget');await closeUSB();$('forget').hidden=true;render(sample(),'DEMO • SIMULATED STATS');note('Local copy removed.');}
+  try{await cache('forget');await closeUSB();$('forget').hidden=true;historyPoints=[];display(sample(),'DEMO • SIMULATED STATS');note('Local copy removed.');}
   catch(e){note(e.message);}finally{lock(false);}
 };
 (async()=>{
   lock(true);
   try{
     const saved=await cache('read');
-    if(!saved)throw Error();
-    render(saved,'LAST USB IMPORT • THIS BROWSER');$('forget').hidden=false;
-  }catch{render(sample(),'DEMO • SIMULATED STATS');}
+    if(!saved){display(sample(),'DEMO • SIMULATED STATS');return;}
+    historyPoints=combine([],saved);display(historyPoints,'SKI HISTORY • LOCAL TIME');$('forget').hidden=false;
+  }catch{canPersist=false;historyPoints=[];display(sample(),'DEMO • SIMULATED STATS');note('Could not read saved history. Check browser storage.');}
   finally{lock(false);}
 })();
