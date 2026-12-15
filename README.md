@@ -43,6 +43,12 @@ Choose a ski day by weekday and date or select Past 7 days, Past 30 days or All 
 
 Run the date checks with `TZ=America/Denver node tests/dates.cjs`.
 
+## Run visibility
+
+Open the three dots beside a run. Highlight keeps the run in the list and on the map across date filters. A star marks it. Only runs in the chosen period count toward the summary. Remove highlight returns a run to normal date filtering. Hide run removes it from the list, map and totals. Hidden lists all hidden runs across dates and lets you restore them.
+
+These preferences stay in the current browser. Back up all includes every recorded run, including hidden runs, without the display preferences. Forget history clears the preferences too.
+
 ## Protocol and checks
 
 The browser sends RIDGE GET followed by a newline. Firmware replies with newline-delimited JSON, starting with begin (count) and version 1. Each point has run, t (UTC ms), lat, lon, mph, m (GPS altitude in meters), g (peak acceleration magnitude during the sample in g, 0 if unavailable) and hit (0 or 1). The trailer has end (count) and hash (unsigned FNV-1a over point lines without line endings). USB transfer temporarily suspends sampling. The saved browser file wraps the points in a JSON object.

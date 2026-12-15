@@ -103,7 +103,7 @@ function syncTracks(){
   const fs=[];
   for(const r of runs){
     const geometry=r.segments.filter(s=>s.length>1).map(s=>s.map(([lat,lon])=>[lon,lat]));
-    if(geometry.length)fs.push(feature('MultiLineString',geometry,{id:r.id,color:r.color,label:r.name+' · Max '+r.high.toFixed(1)+' mph'}));
+    if(geometry.length)fs.push(feature('MultiLineString',geometry,{id:r.id,pinned:r.pinned,color:r.color,label:r.name+' · Max '+r.high.toFixed(1)+' mph'}));
     for(const p of r.a)if(p.hit)fs.push(feature('Point',loc(p),{id:r.id,label:r.name+' · Possible impact '+p.g.toFixed(1)+' g · '+p.mph.toFixed(1)+' mph · '+new Date(p.t).toLocaleString()+' · '+p.lat.toFixed(6)+', '+p.lon.toFixed(6)}));
   }
   earth.getSource('tracks').setData(collection(fs));
@@ -113,8 +113,8 @@ function highlight(id){
   highlight.key=id+':'+(focus?.id||0);
   for(const name of ['routes','rim']){
     const size=name==='rim'?8:5;
-    earth.setPaintProperty(name,'line-width',['case',['==',['get','id'],id||focus?.id||0],size+3,size]);
-    earth.setPaintProperty(name,'line-opacity',focus?['case',['in',['get','id'],['literal',[focus.id,id]]],1,.33]:1);
+    earth.setPaintProperty(name,'line-width',['case',['==',['get','id'],id||focus?.id||0],size+3,['==',['get','pinned'],true],size+2,size]);
+    earth.setPaintProperty(name,'line-opacity',focus?['case',['in',['get','id'],['literal',[focus.id,id]]],1,['==',['get','pinned'],true],1,.33]:1);
   }
 }
 function frame(bounds){

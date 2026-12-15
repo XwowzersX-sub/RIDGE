@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ridge • Ski log</title>
 <link rel="stylesheet" href="gl/maplibre-gl.css"><link rel="stylesheet" href="leaflet/leaflet.css"><link rel="stylesheet" href="style.css">
-<script defer src="leaflet/leaflet.js"></script><script defer src="gl/maplibre-gl.js"></script><script defer src="pomerelle.js"></script><script defer src="earth.js"></script><script defer src="dates.js"></script><script defer src="app.js"></script></head>
+<script defer src="leaflet/leaflet.js"></script><script defer src="gl/maplibre-gl.js"></script><script defer src="pomerelle.js"></script><script defer src="earth.js"></script><script defer src="dates.js"></script><script defer src="app.js"></script><script defer src="visibility.js"></script></head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 54 38" width="48" aria-hidden="true"><path fill="#75efcf" d="M0 34 21 1l9 15 6-9 18 27H43L36 22l-6 10-9-15-10 17Z"/></svg>RIDGE</div><span class="tag">SKI LOG</span><div class="spacer"></div>
 <button id="open">Import JSON</button><input id="file" type="file" accept=".json,.jsonl,.ndjson" hidden>
@@ -18,8 +18,8 @@
 </div>
 <div class="stats"><div><strong id="max">—</strong> mph<small>Top speed</small></div><div><strong id="dist">—</strong> mi<small>Distance</small></div><div><strong id="drop">—</strong> ft<small>Vertical drop</small></div></div>
 </div>
-<div class="toolbar"><b id="count"></b><button id="all">Fit all runs</button></div>
-<div id="list"></div>
+<div class="toolbar"><b id="count"></b><button id="hiddenRuns" hidden></button><button id="all">Fit all runs</button></div>
+<div id="extra" hidden></div><div id="list"></div>
 <div class="controls">
 <div id="status" role="status">Plug in your Nano and close Serial Monitor before importing.</div>
 <div class="row"><button id="save">Back up all</button><button id="clear" disabled>Erase tracker</button><button id="forget" hidden>Forget history</button></div>
@@ -40,5 +40,10 @@
 </div>
 </section>
 </main>
+<dialog id="options" aria-label="Run options">
+<button id="pin">Highlight</button><button id="hide">Hide run</button>
+</dialog>
+<dialog id="hiddenDialog" aria-labelledby="hiddenTitle"><form method="dialog" class="row"><h2 id="hiddenTitle">Hidden runs</h2><span class="spacer"></span><button>Done</button></form>
+<p>Restore a run to its original ski day.</p><div id="restoreList"></div></dialog>
 <dialog id="confirm"><h2>Erase all runs on the Nano?</h2><p>This permanently deletes the tracker’s routes and speed records. Your browser copy stays. Use Back up all first.</p><form method="dialog" class="row"><button value="cancel">Cancel</button><button id="destroy" value="erase">Erase all runs</button></form></dialog>
 </body></html>

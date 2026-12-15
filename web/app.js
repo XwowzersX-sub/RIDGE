@@ -44,22 +44,32 @@ function display(data,label){
   source=label;
   points=data;
   groups=splitRuns(points);
+  applyRange('all');
+}
+function refreshDays(){
   const days=new Map();
-  for(const g of groups)days.set(g.day,(days.get(g.day)||0)+1);
+  for(const g of groups)if(stateOf(g)!=='hide')days.set(g.day,(days.get(g.day)||0)+1);
   $('day').replaceChildren(new Option('Choose a ski day · '+days.size+' recorded',''));
   for(const [key,n] of Array.from(days).reverse()){
     $('day').append(new Option(dayLabel(key+'T12:00:00')+' · '+n+(n===1?' run':' runs'),key));
   }
-  applyRange('all');
+  if(!days.has(range)&&range.includes('-'))$('day').append(new Option(dayLabel(range+'T12:00:00')+' · 0 runs',range));
 }
 $('day').onchange=()=>applyRange($('day').value||'all');
 for(const b of document.querySelectorAll('[data-range]'))b.onclick=()=>applyRange(b.dataset.range);
 function applyRange(value){
   range=value;
+  refreshDays();updateHidden();
   const preset=['all','7','30'].includes(range);
   $('day').value=preset?'':range;
   for(const b of document.querySelectorAll('[data-range]'))b.setAttribute('aria-pressed',String(b.dataset.range===range));
-  const now=new Date(),visible=groups.filter(g=>inWindow(g.day,range,now)).reverse();
+  const now=new Date();
+  const available=groups.filter(g=>stateOf(g)!=='hide').reverse();
+  const matching=available.filter(g=>inWindow(g.day,range,now));
+  const extra=available.filter(g=>stateOf(g)==='pin'&&!inWindow(g.day,range,now));
+  const visible=matching.concat(extra);
+  $('extra').hidden=!extra.length;
+  $('extra').textContent=extra.length+' highlighted outside this period · excluded from totals';
   $('title').textContent=range==='all'?'All time':preset?'Past '+range+' days':dayLabel(range+'T12:00:00');
   $('source').textContent=source;
   trackDot(null); layers.clearLayers();map.closePopup();$('list').replaceChildren();
@@ -95,16 +105,17 @@ function applyRange(value){
       segments[segments.length-1].push(pos(p));
       hits+=p.hit;
     });
-    top=Math.max(top,high); distance+=miles;
-    const descent=Math.max(0,Math.round((first.m-last.m)*3.28084)); drop+=descent;
+    const included=i<matching.length;
+    if(included){top=Math.max(top,high); distance+=miles;}
+    const descent=Math.max(0,Math.round((first.m-last.m)*3.28084)); if(included)drop+=descent;
     const name=source.startsWith('DEMO') ? ['Spud','Instructor','Fence Line','Meadow'][first.run-1] || 'Run '+id : 'Run '+String(first.run).padStart(2,'0');
     const line=L.polyline(segments,{color,weight:5,opacity:.9,smoothFactor:.4}).addTo(layers);
     const button=document.createElement('button');
     button.className='run';
     const clock=new Date(first.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
     button.innerHTML='<i style="background:'+color+'"></i><span>'+name+'<small>'+clock+' · '+duration(last.t-first.t)+'</small></span><span class="spacer"></span><span>'+high.toFixed(1)+' mph<small>'+miles.toFixed(2)+' mi</small></span>';
-    $('list').append(button);
-    const run={id,name,a,line,segments,button,color,high,hits,descent};
+    makeRow(visible[i],button,name);
+    const run={pinned:stateOf(visible[i])==='pin',id,name,a,line,segments,button,color,high,hits,descent};
     line.bindTooltip(name+' · Max '+high.toFixed(1)+' mph',{sticky:true});
     line.on('mouseover',()=>line.setStyle({weight:9,opacity:1}));
     line.on('mouseout',()=>styleRun(run));
@@ -119,14 +130,14 @@ function applyRange(value){
       .bindPopup('<b>Possible impact · '+p.g.toFixed(1)+' g</b><br>'+r.name+' · '+p.mph.toFixed(1)+' mph<br>'+new Date(p.t).toLocaleString()+'<br>'+p.lat.toFixed(6)+', '+p.lon.toFixed(6)).addTo(layers);
   }
   $('max').textContent=top.toFixed(1);$('dist').textContent=distance.toFixed(2);$('drop').textContent=drop.toLocaleString();
-  $('count').textContent=runs.length+(runs.length===1?' run':' runs');
+  $('count').textContent=matching.length+(matching.length===1?' run':' runs');
   setupEarth();
   $('all').onclick=()=>{select(runs[0],false); map.fitBounds(runs.map(r=>r.line.getBounds()),{padding:[42,50],maxZoom:17,animate:false});};
   $('all').onclick();
 
 }
 function styleRun(r){
-  r.line.setStyle({weight:focus===r?7:5,opacity:(focus && focus!==r) ? .43 : .95});
+  r.line.setStyle({weight:focus===r||r.pinned?7:5,opacity:(focus && focus!==r && !r.pinned) ? .43 : .95});
 }
 function select(r,zoom){
   focus=zoom?r:null;
@@ -280,10 +291,10 @@ $('file').onchange=async e=>{
 $('forget').onclick=async()=>{
   if(!confirm('Remove ALL saved ski days from this browser? Back up all first. The tracker is unchanged.'))return;
   lock(true);
-  try{await cache('forget');await closeUSB();$('forget').hidden=true;historyPoints=[];display(sample(),'DEMO • SIMULATED STATS');note('Local copy removed.');}
+  try{await cache('forget');await closeUSB();$('forget').hidden=true;historyPoints=[];preferences.clear();persistVisibility();display(sample(),'DEMO • SIMULATED STATS');note('Local copy removed.');}
   catch(e){note(e.message);}finally{lock(false);}
 };
-(async()=>{
+window.addEventListener('DOMContentLoaded',async()=>{
   lock(true);
   try{
     const saved=await cache('read');
@@ -291,4 +302,4 @@ $('forget').onclick=async()=>{
     historyPoints=combine([],saved);display(historyPoints,'SKI HISTORY • LOCAL TIME');$('forget').hidden=false;
   }catch{canPersist=false;historyPoints=[];display(sample(),'DEMO • SIMULATED STATS');note('Could not read saved history. Check browser storage.');}
   finally{lock(false);}
-})();
+});
