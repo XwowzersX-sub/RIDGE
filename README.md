@@ -22,20 +22,32 @@ On first use an entirely blank FAT partition is initialized automatically. CHECK
 
 ## Render hosting
 
-1. Put the contents of Ridge/ in the root of a GitHub repository so render.yaml and web/ are side by side. Keep personal JSON logs out of the repository.
+1. The repository root contains render.yaml and web/ side by side. Remove any old Ridge/Ridge prefix from your Render settings. Keep personal JSON logs out of the repository.
 2. In Render create a Static Site and connect that repo. Leave the root directory blank. Set Build Command to `echo ready` and Publish Directory to `web`. Alternatively create a Blueprint from render.yaml. There are no environment variables, API keys or server processes.
 3. Open the direct HTTPS address in desktop Chrome or Edge. For local testing, run `python -m http.server 8000 --directory web` from Ridge/ and visit http://localhost:8000. Avoid embedded previews for USB access.
-4. With no saved USB import, simulated runs near Pomerelle, Idaho appear. Winter applies a cool tint to OpenStreetMap. It does not show real snow conditions. Standard shows the original tiles. Internet access is required for map tiles. Leaflet is bundled under its included license. Respect OpenStreetMap's tile usage policy for personal interactive use. Choose a dedicated tile provider before scaling.
+4. With no saved USB import, demo runs follow mapped Pomerelle trails. Winter 3D shows simulated snow over real satellite imagery. Right-drag to rotate and tilt, scroll to zoom, or use Orbit and the tilt slider. Satellite restores the original imagery. Choose 2D for OpenStreetMap or if the 3D tiles fail. WebGL 2 is required for 3D. Internet access is required for map tiles. See [trail data and credits](TRAILS.md). MapLibre GL JS and Leaflet are bundled with their licenses. Respect OpenStreetMap's tile usage policy for personal interactive use. Choose a dedicated tile provider before scaling.
 
 ## Import after skiing
 
 1. Finish the run, plug in a USB data cable and close Arduino Serial Monitor and Plotter. Wait until the OLED is out of RECORDING. Click Import via USB and select the Nano's serial port. Browser permission requires a click. If the board resets, wait for startup and retry. Keep the tab open during export.
-2. The site checks sample count and checksum. It keeps the latest successful import in this browser's IndexedDB on this site. Each subsequent successful import replaces that copy. Save JSON for each ski day before clearing or importing a different log. Open JSON loads a backup. Forget removes the browser's saved import. Refresh or close the tab to release the port before uploading firmware.
+2. USB transfers are checked against a sample count and checksum. Each USB or JSON import adds to this site's history in the current browser. Repeated samples with the same timestamp and run number are counted once. Import JSON restores older backups. Back up all saves the complete history even when a date is selected. Keep backups before erasing the tracker or clearing browser data. Forget history removes all days in this browser. Refresh or close the tab to release the port before uploading firmware.
 3. Hover a route for its maximum speed. Select a route or list entry to zoom. Hover the speed plot to locate that sample. Fit all runs restores the overview. The list uses your computer's time zone. Distance sums GPS positions, omitting large gaps. Vertical drop compares first and last altitude.
 4. Red dots mark possible impacts at 3.5 g or above with a four-second cooldown. Tap one for time, location and peak acceleration. Hard landings, bumps and equipment handling can trigger dots. Crashes can be missed. This is not an emergency alert system. The ±0.5 mph limit only bounds the inertial adjustment. GPS can have larger errors.
 5. After backup, use Erase tracker and confirm, or hold the optional D2 button for six seconds while idle. The physical button erases without requiring a computer or backup. Both controls clear all runs and speed records. Neither removes downloaded files.
 
 The site does not upload route logs to Render. Tile requests disclose the viewed map area and your IP to the map provider. JSON files contain precise coordinates and timestamps. Keep them private.
+
+## Ski days
+
+Choose a ski day by weekday and date or select Past 7 days, Past 30 days or All time. Ranges include today and use the computer's local time zone. A run belongs to its start date even if it crosses midnight. Fit all runs fits the current filter. All time covers all imports retained on this site in this browser. For a different device or Render URL, transfer history using Back up all and Import JSON. Browser storage may be cleared. This app assumes one tracker.
+
+Run the date checks with `TZ=America/Denver node tests/dates.cjs`.
+
+## Run visibility
+
+Open the three dots beside a run. Highlight keeps the run in the list and on the map across date filters. A star marks it. Only runs in the chosen period count toward the summary. Remove highlight returns a run to normal date filtering. Hide run removes it from the list, map and totals. Hidden lists all hidden runs across dates and lets you restore them.
+
+These preferences stay in the current browser. Back up all includes every recorded run, including hidden runs, without the display preferences. Forget history clears the preferences too.
 
 ## Protocol and checks
 
